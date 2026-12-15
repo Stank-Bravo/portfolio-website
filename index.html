@@ -1,0 +1,57 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="description" content="Student developer portfolio showcasing software, AI and technology projects.">
+  <title>Developer Portfolio</title>
+  <style>
+    :root { color-scheme: dark; --bg:#0b1020; --panel:#141c2e; --text:#f1f5f9; --muted:#a8b5c9; --accent:#73e0cb; --line:#29364d; }
+    * { box-sizing:border-box; }
+    html { scroll-behavior:smooth; }
+    body { margin:0; background:var(--bg); color:var(--text); font:16px/1.65 system-ui,sans-serif; }
+    .wrap { width:min(1080px,90%); margin:auto; }
+    header { border-bottom:1px solid var(--line); }
+    nav { display:flex; align-items:center; justify-content:space-between; gap:1rem; flex-wrap:wrap; padding:1rem 0; }
+    nav a { text-decoration:none; color:var(--text); }
+    nav div { display:flex; gap:1.25rem; flex-wrap:wrap; }
+    .brand { font-weight:750; color:var(--accent); }
+    .hero { padding:100px 0 75px; }
+    .eyebrow { color:var(--accent); font:600 14px/1.5 ui-monospace,monospace; letter-spacing:.08em; text-transform:uppercase; }
+    h1 { font-size:clamp(3rem,8vw,6rem); line-height:1.02; letter-spacing:-.05em; margin:.4em 0 .3em; max-width:850px; }
+    h2 { font-size:clamp(1.8rem,4vw,2.5rem); margin:0 0 1rem; letter-spacing:-.025em; }
+    h3 { margin:0 0 .5rem; }
+    p { color:var(--muted); max-width:720px; }
+    .button { display:inline-block; padding:.75rem 1.2rem; border-radius:9px; background:var(--accent); color:#09231f; text-decoration:none; font-weight:700; margin-top:1rem; }
+    section { padding:52px 0; border-top:1px solid var(--line); }
+    .grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,250px),1fr)); gap:1rem; }
+    .card { background:var(--panel); border:1px solid var(--line); border-radius:14px; padding:1.5rem; }
+    .card p { margin:.5rem 0 0; }
+    .tags { display:flex; flex-wrap:wrap; gap:.65rem; }
+    .tag { border:1px solid var(--line); border-radius:99px; padding:.45rem .9rem; color:var(--muted); }
+    a:focus-visible { outline:3px solid var(--accent); outline-offset:4px; }
+    footer { color:var(--muted); padding:25px 0; border-top:1px solid var(--line); }
+    @media(max-width:600px) { .hero { padding:65px 0 50px; } nav div { gap:.8rem; } }
+    @media(prefers-reduced-motion:reduce) { html { scroll-behavior:auto; } }
+  </style>
+</head>
+<body>
+  <header><nav class="wrap" aria-label="Main navigation"><a class="brand" href="#home">Portfolio.</a><div><a href="#about">About</a><a href="#projects">Projects</a><a href="#skills">Skills</a></div></nav></header>
+  <main id="home" class="wrap">
+    <div class="hero">
+      <span class="eyebrow">Student developer / Technology enthusiast</span>
+      <h1>Building ideas into real-world solutions.</h1>
+      <p>Welcome to my portfolio. I enjoy exploring software development, artificial intelligence and technology through practical projects.</p>
+      <a class="button" href="#projects">Explore my work &rarr;</a>
+    </div>
+    <section id="about"><h2>About me</h2><p>I'm a B.Tech student interested in programming, problem-solving and building useful applications. I enjoy learning new technologies and applying them to practical challenges.</p></section>
+    <section id="projects"><h2>Selected projects</h2><div class="grid">
+      <article class="card"><h3>Plant Disease Detection Agro Bot</h3><p>An agricultural robotics project exploring plant disease detection with computer vision and environmental sensors.</p></article>
+      <article class="card"><h3>Road Damage Detection</h3><p>A computer vision project exploring object detection for cracks, potholes and other road damage.</p></article>
+      <article class="card"><h3>Wildlife–Human Conflict</h3><p>A database and geospatial project exploring the identification of wildlife conflict hotspots.</p></article>
+    </div></section>
+    <section id="skills"><h2>Technical skills</h2><div class="tags"><span class="tag">Python</span><span class="tag">Java</span><span class="tag">C</span><span class="tag">SQL</span><span class="tag">Machine Learning</span><span class="tag">Computer Vision</span><span class="tag">Linux</span><span class="tag">Git</span></div></section>
+  </main>
+  <footer><div class="wrap">Developer Portfolio</div></footer>
+</body>
+</html>

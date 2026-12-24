@@ -2,16 +2,10 @@ import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
 
 /**
- * Real-time Three.js 3D Mechanical Arc Reactor Machine
- * Layered machined dark-titanium & glowing lavender-plasma assemblies:
- * - Outer bolted chassis stator ring (24 lugs + hex bolts)
- * - Counter-rotating 36-tooth beveled ring gear
- * - 10 electromagnetic induction coil clamps with glowing windings
- * - 18-blade angled rotating turbine / impeller ring
- * - 12 interlocking aperture iris shutter plates (gentle breathing cycle)
- * - 24-tooth inner precision drive gear
- * - Glowing containment rings, core lattice & pulsing volumetric plasma heart
- * - Smooth 3D gimbal tilt tracking pointer position
+ * Real-time Three.js 3D Mechanical Arc Reactor + Powered 3D Reactor Chamber
+ * Everything lives inside one unified 3D WebGL perspective scene so moving the mouse
+ * tilts the floor/ceiling energy grids, hexagonal back wall, sculpted 3D power cables,
+ * traveling plasma pulses, AND the spinning Arc Reactor together in true 3D depth.
  */
 
 function createRingGearGeometry(
@@ -68,14 +62,13 @@ function createIrisBladeGeometry(): THREE.ExtrudeGeometry {
   shape.lineTo(0.22, 0.42);
   shape.closePath();
 
-  const geo = new THREE.ExtrudeGeometry(shape, {
+  return new THREE.ExtrudeGeometry(shape, {
     depth: 0.12,
     bevelEnabled: true,
     bevelThickness: 0.025,
     bevelSize: 0.025,
     bevelSegments: 2,
   });
-  return geo;
 }
 
 function createCoreGlowTexture(): THREE.CanvasTexture {
@@ -95,6 +88,78 @@ function createCoreGlowTexture(): THREE.CanvasTexture {
     ctx.fillRect(0, 0, 512, 512);
   }
   return new THREE.CanvasTexture(canvas);
+}
+
+/** Animated GLSL Shader for recessed 3D chamber energy floor/ceiling grids */
+function createEnergyPlaneMaterial(isBackWall = false): THREE.ShaderMaterial {
+  return new THREE.ShaderMaterial({
+    uniforms: {
+      uTime: { value: 0 },
+      uIsBack: { value: isBackWall ? 1.0 : 0.0 },
+    },
+    vertexShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      void main() {
+        vUv = uv;
+        vec4 wp = modelMatrix * vec4(position, 1.0);
+        vWorldPos = wp.xyz;
+        gl_Position = projectionMatrix * viewMatrix * wp;
+      }
+    `,
+    fragmentShader: `
+      varying vec2 vUv;
+      varying vec3 vWorldPos;
+      uniform float uTime;
+      uniform float uIsBack;
+
+      float gridLine(vec2 p, float scale, float width) {
+        vec2 g = abs(fract(p * scale - 0.5) - 0.5) / max(fwidth(p * scale), 0.001);
+        float line = min(g.x, g.y);
+        return 1.0 - min(line / width, 1.0);
+      }
+
+      void main() {
+        vec2 coord = uIsBack > 0.5 ? vWorldPos.xy : vWorldPos.xz;
+        float dist = length(uIsBack > 0.5 ? vWorldPos.xy : vec2(vWorldPos.x * 0.72, vWorldPos.z + 2.0));
+
+        // Dual-scale crisp anti-aliased architectural energy grid
+        float major = gridLine(coord, 0.34, 1.4);
+        float minor = gridLine(coord, 1.36, 0.9);
+
+        // Energy wave surging inward (floor/ceiling) or rippling outward (back wall)
+        float wave = uIsBack > 0.5
+          ? pow(0.5 + 0.5 * sin(dist * 0.85 - uTime * 2.1), 5.0)
+          : pow(0.5 + 0.5 * sin(dist * 0.65 + uTime * 2.3), 4.0);
+
+        float fade = uIsBack > 0.5
+          ? smoothstep(29.0, 5.5, dist)
+          : smoothstep(28.0, 2.0, dist);
+
+        vec3 baseCol = vec3(0.45, 0.24, 0.92);
+        vec3 pulseCol = vec3(0.84, 0.66, 1.0);
+        vec3 pinkCol = vec3(0.98, 0.55, 1.0);
+
+        vec3 gridCol = mix(baseCol, pulseCol, wave);
+        gridCol = mix(gridCol, pinkCol, wave * 0.32);
+
+        float intensity = (major * (0.42 + 0.58 * wave) + minor * (0.12 + 0.16 * wave));
+        float alpha = intensity * fade * (uIsBack > 0.5 ? 0.58 : 0.78);
+
+        // Subtle glowing node intersections on major grid
+        vec2 cell = fract(coord * 0.34 - 0.5) - 0.5;
+        float node = smoothstep(0.085, 0.01, length(cell));
+        alpha += node * wave * fade * 0.45;
+        gridCol += vec3(0.92, 0.78, 1.0) * node * wave * 0.4;
+
+        gl_FragColor = vec4(gridCol, clamp(alpha, 0.0, 0.88));
+      }
+    `,
+    transparent: true,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+    side: THREE.DoubleSide,
+  });
 }
 
 export function PortalCanvas() {
@@ -128,32 +193,32 @@ export function PortalCanvas() {
 
     const scene = new THREE.Scene();
 
-    const camera = new THREE.PerspectiveCamera(48, width / Math.max(height, 1), 0.1, 120);
-    camera.position.set(0, 0, 23.5);
-    camera.lookAt(0, 0, 0);
+    const camera = new THREE.PerspectiveCamera(48, width / Math.max(height, 1), 0.1, 140);
+    camera.position.set(0, 0.4, 27.5);
+    camera.lookAt(0, 0, -2);
 
     // ------------------------------------------------------------------
-    // Studio Metallic Lighting Rig + Internal Plasma Core Light
+    // Lighting Rig
     // ------------------------------------------------------------------
-    scene.add(new THREE.AmbientLight(0x281b3d, 1.35));
+    scene.add(new THREE.AmbientLight(0x281b3d, 1.4));
 
     const keyLight = new THREE.DirectionalLight(0xefe6ff, 2.8);
-    keyLight.position.set(-10, 14, 16);
+    keyLight.position.set(-12, 16, 18);
     scene.add(keyLight);
 
-    const rimLight = new THREE.DirectionalLight(0xfb8dff, 1.6);
-    rimLight.position.set(12, -10, 10);
+    const rimLight = new THREE.DirectionalLight(0xfb8dff, 1.7);
+    rimLight.position.set(14, -10, 12);
     scene.add(rimLight);
 
-    const backRim = new THREE.DirectionalLight(0x7f40ff, 1.8);
-    backRim.position.set(0, 6, -12);
+    const backRim = new THREE.DirectionalLight(0x7f40ff, 2.0);
+    backRim.position.set(0, 6, -14);
     scene.add(backRim);
 
-    const corePointLight = new THREE.PointLight(0xc2a4ff, 62, 26, 1.5);
-    corePointLight.position.set(0, 0, 2.1);
+    const corePointLight = new THREE.PointLight(0xc2a4ff, 48, 36, 1.35);
+    corePointLight.position.set(0, 0, 2.2);
     scene.add(corePointLight);
 
-    // Track disposable resources cleanly
+    // Resource tracking for clean unmount disposal
     const disposables: { dispose: () => void }[] = [];
     const trackGeo = <T extends THREE.BufferGeometry>(g: T): T => {
       disposables.push(g);
@@ -164,47 +229,27 @@ export function PortalCanvas() {
       return m;
     };
 
-    // Shared machined metallic & glowing lavender-plasma materials
+    // Shared materials
     const darkTitanium = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x241d31,
-        metalness: 0.88,
-        roughness: 0.34,
-      })
+      new THREE.MeshStandardMaterial({ color: 0x241d31, metalness: 0.88, roughness: 0.34 })
     );
     const brushedSlate = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x3b304d,
-        metalness: 0.84,
-        roughness: 0.28,
-      })
+      new THREE.MeshStandardMaterial({ color: 0x3b304d, metalness: 0.84, roughness: 0.28 })
     );
     const brightAlloy = trackMat(
-      new THREE.MeshStandardMaterial({
-        color: 0x7e6c9c,
-        metalness: 0.92,
-        roughness: 0.22,
-      })
+      new THREE.MeshStandardMaterial({ color: 0x7e6c9c, metalness: 0.92, roughness: 0.22 })
     );
     const plasmaGlow = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xd9beff,
-        transparent: true,
-        opacity: 0.95,
-      })
+      new THREE.MeshBasicMaterial({ color: 0xd9beff, transparent: true, opacity: 0.95 })
     );
     const plasmaAccent = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xfb8dff,
-        transparent: true,
-        opacity: 0.85,
-      })
+      new THREE.MeshBasicMaterial({ color: 0xfb8dff, transparent: true, opacity: 0.86 })
     );
     const coilEmissive = trackMat(
       new THREE.MeshStandardMaterial({
         color: 0xc2a4ff,
         emissive: 0x9966ff,
-        emissiveIntensity: 1.55,
+        emissiveIntensity: 1.25,
         metalness: 0.35,
         roughness: 0.25,
       })
@@ -219,31 +264,70 @@ export function PortalCanvas() {
       })
     );
 
-    // Master gimbal reactor group positioned slightly behind center of the Tech Stack pyramid
-    const reactorGroup = new THREE.Group();
-    reactorGroup.position.set(0, -1.05, 0);
-    scene.add(reactorGroup);
+    // ------------------------------------------------------------------
+    // 3D POWER CHAMBER GRIDS (Floor + Ceiling + Recessed Hex/Grid Back Wall)
+    // ------------------------------------------------------------------
+    const floorMat = trackMat(createEnergyPlaneMaterial(false));
+    const ceilMat = trackMat(createEnergyPlaneMaterial(false));
+    const backWallMat = trackMat(createEnergyPlaneMaterial(true));
+
+    const planeGeo = trackGeo(new THREE.PlaneGeometry(66, 44));
+    const floorGrid = new THREE.Mesh(planeGeo, floorMat);
+    floorGrid.rotation.x = -Math.PI / 2;
+    floorGrid.position.set(0, -10.8, -4);
+    scene.add(floorGrid);
+
+    const ceilGrid = new THREE.Mesh(planeGeo, ceilMat);
+    ceilGrid.rotation.x = Math.PI / 2;
+    ceilGrid.position.set(0, 10.8, -4);
+    scene.add(ceilGrid);
+
+    const backWallGeo = trackGeo(new THREE.PlaneGeometry(66, 36));
+    const backWall = new THREE.Mesh(backWallGeo, backWallMat);
+    backWall.position.set(0, 0, -9.5);
+    scene.add(backWall);
+
+    // Subtle floating ambient chamber energy motes
+    const moteCount = 120;
+    const motePos = new Float32Array(moteCount * 3);
+    for (let i = 0; i < moteCount; i++) {
+      motePos[i * 3] = (Math.random() - 0.5) * 44;
+      motePos[i * 3 + 1] = (Math.random() - 0.5) * 20;
+      motePos[i * 3 + 2] = -8 + Math.random() * 14;
+    }
+    const moteGeo = trackGeo(new THREE.BufferGeometry());
+    moteGeo.setAttribute('position', new THREE.BufferAttribute(motePos, 3));
+    const moteMat = trackMat(
+      new THREE.PointsMaterial({
+        color: 0xc2a4ff,
+        size: 0.16,
+        transparent: true,
+        opacity: 0.55,
+        depthWrite: false,
+        blending: THREE.AdditiveBlending,
+      })
+    );
+    const motes = new THREE.Points(moteGeo, moteMat);
+    scene.add(motes);
 
     // ------------------------------------------------------------------
-    // Layer 0: Outer Bolted Stator Housing Ring (static structural shell)
+    // 3D MECHANICAL ARC REACTOR (dead-center at 0, 0, 0)
     // ------------------------------------------------------------------
+    const reactorGroup = new THREE.Group();
+    scene.add(reactorGroup);
+
+    // Layer 0: Outer bolted stator housing ring
     const outerHousingGroup = new THREE.Group();
     outerHousingGroup.position.z = -1.2;
     reactorGroup.add(outerHousingGroup);
 
-    const chassisGeo = trackGeo(new THREE.RingGeometry(8.2, 9.5, 96));
-    const chassisRimGeo = trackGeo(new THREE.TorusGeometry(9.45, 0.22, 16, 96));
-    const chassisInnerRimGeo = trackGeo(new THREE.TorusGeometry(8.22, 0.16, 16, 96));
-    const chassisGlowGeo = trackGeo(new THREE.TorusGeometry(8.85, 0.045, 10, 96));
-
-    outerHousingGroup.add(new THREE.Mesh(chassisGeo, darkTitanium));
-    outerHousingGroup.add(new THREE.Mesh(chassisRimGeo, brushedSlate));
-    outerHousingGroup.add(new THREE.Mesh(chassisInnerRimGeo, brushedSlate));
-    const outerTrimRing = new THREE.Mesh(chassisGlowGeo, coilEmissive);
+    outerHousingGroup.add(new THREE.Mesh(trackGeo(new THREE.RingGeometry(8.2, 9.5, 96)), darkTitanium));
+    outerHousingGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(9.45, 0.22, 16, 96)), brushedSlate));
+    outerHousingGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(8.22, 0.16, 16, 96)), brushedSlate));
+    const outerTrimRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(8.85, 0.045, 10, 96)), coilEmissive);
     outerTrimRing.position.z = 0.14;
     outerHousingGroup.add(outerTrimRing);
 
-    // 24 perimeter mounting lugs & hex bolts around the outer housing
     const lugGeo = trackGeo(new THREE.BoxGeometry(0.55, 0.78, 0.42));
     const boltGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 6));
     boltGeo.rotateX(Math.PI / 2);
@@ -253,23 +337,16 @@ export function PortalCanvas() {
       lug.position.set(Math.cos(a) * 8.92, Math.sin(a) * 8.92, 0.18);
       lug.rotation.z = a + Math.PI / 2;
       outerHousingGroup.add(lug);
-
       const bolt = new THREE.Mesh(boltGeo, brightAlloy);
       bolt.position.set(Math.cos(a) * 8.92, Math.sin(a) * 8.92, 0.42);
       outerHousingGroup.add(bolt);
     }
 
-    // ------------------------------------------------------------------
-    // Layer 1: Outer 36-Tooth Beveled Ring Gear (rotates slowly CW)
-    // ------------------------------------------------------------------
+    // Layer 1: Outer 36-tooth beveled ring gear
     const outerGearGroup = new THREE.Group();
     outerGearGroup.position.z = -0.65;
     reactorGroup.add(outerGearGroup);
-
-    const outerGearGeo = trackGeo(createRingGearGeometry(6.72, 7.55, 8.05, 36, 0.34, 0.04));
-    outerGearGroup.add(new THREE.Mesh(outerGearGeo, brushedSlate));
-
-    // Recessed accent teeth indicators on outer gear
+    outerGearGroup.add(new THREE.Mesh(trackGeo(createRingGearGeometry(6.72, 7.55, 8.05, 36, 0.34, 0.04)), brushedSlate));
     const markerGeo = trackGeo(new THREE.BoxGeometry(0.24, 0.62, 0.08));
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
@@ -279,85 +356,57 @@ export function PortalCanvas() {
       outerGearGroup.add(m);
     }
 
-    // ------------------------------------------------------------------
-    // Layer 2: 10 Iconic Electromagnetic Induction Coil Clamps (static ring)
-    // ------------------------------------------------------------------
+    // Layer 2: 10 Electromagnetic induction coil clamps
     const coilArrayGroup = new THREE.Group();
     coilArrayGroup.position.z = 0.05;
     reactorGroup.add(coilArrayGroup);
-
-    // Structural mounting ring beneath clamps
-    const coilBaseGeo = trackGeo(new THREE.TorusGeometry(6.05, 0.28, 16, 80));
-    coilArrayGroup.add(new THREE.Mesh(coilBaseGeo, darkTitanium));
+    coilArrayGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(6.05, 0.28, 16, 80)), darkTitanium));
 
     const clampBodyGeo = trackGeo(new THREE.BoxGeometry(0.95, 1.55, 0.56));
     const clampCapGeo = trackGeo(new THREE.BoxGeometry(1.12, 0.22, 0.66));
     const windingGeo = trackGeo(new THREE.BoxGeometry(1.06, 0.11, 0.62));
     const innerPinGeo = trackGeo(new THREE.CylinderGeometry(0.12, 0.12, 0.45, 12));
-
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
       const clamp = new THREE.Group();
       clamp.position.set(Math.cos(a) * 6.0, Math.sin(a) * 6.0, 0.18);
       clamp.rotation.z = a - Math.PI / 2;
-
-      // Dark titanium housing block
       clamp.add(new THREE.Mesh(clampBodyGeo, darkTitanium));
-
-      // Top & bottom machined retention caps
       const topCap = new THREE.Mesh(clampCapGeo, brightAlloy);
       topCap.position.y = 0.72;
       clamp.add(topCap);
-
       const botCap = new THREE.Mesh(clampCapGeo, brightAlloy);
       botCap.position.y = -0.72;
       clamp.add(botCap);
-
-      // 5 glowing lavender-plasma electromagnetic coil windings
       for (let w = 0; w < 5; w++) {
         const wire = new THREE.Mesh(windingGeo, w === 2 ? plasmaGlow : coilEmissive);
-        wire.position.y = -0.44 + w * 0.22;
-        wire.position.z = 0.02;
+        wire.position.set(0, -0.44 + w * 0.22, 0.02);
         clamp.add(wire);
       }
-
-      // Inner radial anchor pin
       const pin = new THREE.Mesh(innerPinGeo, brightAlloy);
       pin.position.set(0, -0.96, 0.05);
       clamp.add(pin);
-
       coilArrayGroup.add(clamp);
     }
-
-    // Glowing plasma bus ring threading cleanly through the 10 coil clamps
-    const busRingGeo = trackGeo(new THREE.TorusGeometry(6.0, 0.12, 14, 96));
-    const busRing = new THREE.Mesh(busRingGeo, plasmaGlow);
+    const busRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(6.0, 0.12, 14, 96)), plasmaGlow);
     busRing.position.z = -0.05;
     coilArrayGroup.add(busRing);
 
-    // ------------------------------------------------------------------
-    // Layer 3: 18-Blade Rotating Mechanical Turbine / Impeller (CCW)
-    // ------------------------------------------------------------------
+    // Layer 3: 18-blade rotating turbine ring
     const turbineGroup = new THREE.Group();
     turbineGroup.position.z = -0.32;
     reactorGroup.add(turbineGroup);
-
-    const turbineRimGeo = trackGeo(new THREE.TorusGeometry(5.15, 0.12, 12, 72));
-    const turbineHubGeo = trackGeo(new THREE.TorusGeometry(3.85, 0.14, 12, 72));
-    turbineGroup.add(new THREE.Mesh(turbineRimGeo, brushedSlate));
-    turbineGroup.add(new THREE.Mesh(turbineHubGeo, brightAlloy));
-
+    turbineGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(5.15, 0.12, 12, 72)), brushedSlate));
+    turbineGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(3.85, 0.14, 12, 72)), brightAlloy));
     const vaneGeo = trackGeo(new THREE.BoxGeometry(0.18, 1.32, 0.36));
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2;
       const vane = new THREE.Mesh(vaneGeo, bladeMat);
       vane.position.set(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0);
       vane.rotation.z = a + Math.PI / 2;
-      vane.rotation.x = 0.42; // Pitched fan blade angle for true 3D depth!
+      vane.rotation.x = 0.42;
       turbineGroup.add(vane);
     }
-
-    // 6 glowing arc segments riding on the turbine rim
     const arcGeo = trackGeo(new THREE.TorusGeometry(5.15, 0.05, 8, 20, Math.PI * 0.14));
     for (let i = 0; i < 6; i++) {
       const arc = new THREE.Mesh(arcGeo, i % 2 === 0 ? plasmaGlow : plasmaAccent);
@@ -366,83 +415,53 @@ export function PortalCanvas() {
       turbineGroup.add(arc);
     }
 
-    // ------------------------------------------------------------------
-    // Layer 4: 12 Interlocking Mechanical Aperture Iris Shutters (breathing + CW)
-    // ------------------------------------------------------------------
+    // Layer 4: 12 interlocking breathing iris shutter plates
     const irisGroup = new THREE.Group();
     irisGroup.position.z = 0.25;
     reactorGroup.add(irisGroup);
-
     const irisBladeGeo = trackGeo(createIrisBladeGeometry());
+    const tipStripGeo = trackGeo(new THREE.BoxGeometry(0.16, 0.56, 0.04));
     const irisPivots: THREE.Group[] = [];
-
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
       const pivot = new THREE.Group();
       pivot.position.set(Math.cos(a) * 3.85, Math.sin(a) * 3.85, 0);
       pivot.rotation.z = a + Math.PI * 0.72;
-
       const blade = new THREE.Mesh(irisBladeGeo, bladeMat);
-      blade.position.z = (i % 3) * 0.015; // Slight Z-stack prevents z-fighting
+      blade.position.z = (i % 3) * 0.015;
       pivot.add(blade);
-
-      // Thin glowing tip strip along each shutter blade
-      const tipStripGeo = trackGeo(new THREE.BoxGeometry(0.16, 0.56, 0.04));
       const tipStrip = new THREE.Mesh(tipStripGeo, i % 2 === 0 ? plasmaGlow : coilEmissive);
       tipStrip.position.set(0.16, 0.04, 0.14);
       pivot.add(tipStrip);
-
       irisGroup.add(pivot);
       irisPivots.push(pivot);
     }
 
-    // ------------------------------------------------------------------
-    // Layer 5: Inner 24-Tooth Precision Drive Gear (fast CCW)
-    // ------------------------------------------------------------------
+    // Layer 5: Inner 24-tooth precision drive gear
     const innerGearGroup = new THREE.Group();
     innerGearGroup.position.z = 0.02;
     reactorGroup.add(innerGearGroup);
-
-    const innerGearGeo = trackGeo(createRingGearGeometry(1.92, 2.42, 2.75, 24, 0.24, 0.03));
-    innerGearGroup.add(new THREE.Mesh(innerGearGeo, brightAlloy));
-
-    const innerGlowGeo = trackGeo(new THREE.TorusGeometry(2.05, 0.055, 10, 64));
-    const innerGlowRing = new THREE.Mesh(innerGlowGeo, plasmaGlow);
+    innerGearGroup.add(new THREE.Mesh(trackGeo(createRingGearGeometry(1.92, 2.42, 2.75, 24, 0.24, 0.03)), brightAlloy));
+    const innerGlowRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(2.05, 0.055, 10, 64)), plasmaGlow);
     innerGlowRing.position.z = 0.15;
     innerGearGroup.add(innerGlowRing);
 
-    // ------------------------------------------------------------------
-    // Layer 6: Stark-Style Glowing Core Lattice & Pulsing Plasma Heart
-    // ------------------------------------------------------------------
+    // Layer 6: Core lattice & plasma heart
     const coreGroup = new THREE.Group();
     coreGroup.position.z = 0.35;
     reactorGroup.add(coreGroup);
-
-    // Central dark glowing core disc
-    const coreDiscGeo = trackGeo(new THREE.CircleGeometry(1.92, 64));
-    const coreDiscMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xb794f6,
-        transparent: true,
-        opacity: 0.42,
-      })
+    const coreDisc = new THREE.Mesh(
+      trackGeo(new THREE.CircleGeometry(1.92, 64)),
+      trackMat(new THREE.MeshBasicMaterial({ color: 0xb794f6, transparent: true, opacity: 0.48 }))
     );
-    const coreDisc = new THREE.Mesh(coreDiscGeo, coreDiscMat);
     coreDisc.position.z = -0.2;
     coreGroup.add(coreDisc);
+    coreGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.86, 0.11, 16, 64)), brushedSlate));
 
-    // Outer core containment bezel ring
-    const coreRingGeo = trackGeo(new THREE.TorusGeometry(1.86, 0.11, 16, 64));
-    coreGroup.add(new THREE.Mesh(coreRingGeo, brushedSlate));
-
-    // Rotating inner containment tri-frame (echoing precision machined reactor core)
     const coreSpinner = new THREE.Group();
     coreSpinner.position.z = 0.08;
     coreGroup.add(coreSpinner);
-
-    const triRingGeo = trackGeo(new THREE.TorusGeometry(1.22, 0.08, 12, 3));
-    coreSpinner.add(new THREE.Mesh(triRingGeo, brushedSlate));
-
+    coreSpinner.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(1.22, 0.08, 12, 3)), brushedSlate));
     const spokeGeo = trackGeo(new THREE.BoxGeometry(0.14, 1.85, 0.16));
     for (let i = 0; i < 3; i++) {
       const a = (i / 3) * Math.PI * 2;
@@ -451,40 +470,34 @@ export function PortalCanvas() {
       spoke.rotation.z = a + Math.PI / 2;
       coreSpinner.add(spoke);
     }
-
-    // Center bright plasma jewel
-    const coreJewelGeo = trackGeo(new THREE.OctahedronGeometry(0.46, 2));
-    const coreJewelMat = trackMat(
-      new THREE.MeshBasicMaterial({
-        color: 0xece0ff,
-      })
+    coreGroup.add(
+      new THREE.Mesh(
+        trackGeo(new THREE.OctahedronGeometry(0.46, 2)),
+        trackMat(new THREE.MeshBasicMaterial({ color: 0xefe2ff }))
+      )
     );
-    coreGroup.add(new THREE.Mesh(coreJewelGeo, coreJewelMat));
 
-    // Volumetric glowing plasma sprite radiating from the reactor heart
     const glowTex = createCoreGlowTexture();
     disposables.push(glowTex);
-    const glowMat = trackMat(
-      new THREE.SpriteMaterial({
-        map: glowTex,
-        transparent: true,
-        opacity: 0.58,
-        depthWrite: false,
-        blending: THREE.AdditiveBlending,
-      })
+    const glowSprite = new THREE.Sprite(
+      trackMat(
+        new THREE.SpriteMaterial({
+          map: glowTex,
+          transparent: true,
+          opacity: 0.62,
+          depthWrite: false,
+          blending: THREE.AdditiveBlending,
+        })
+      )
     );
-    const glowSprite = new THREE.Sprite(glowMat);
     glowSprite.position.set(0, 0, 0.6);
-    glowSprite.scale.set(11.5, 11.5, 1);
+    glowSprite.scale.set(10.8, 10.8, 1);
     coreGroup.add(glowSprite);
 
-    // ------------------------------------------------------------------
-    // Layer 7: Subtle Outer Precision Calibration Tick Ring (HUD framing)
-    // ------------------------------------------------------------------
+    // Outer calibration tick ring
     const hudRingGroup = new THREE.Group();
     hudRingGroup.position.z = -1.4;
     reactorGroup.add(hudRingGroup);
-
     const tickVerts: number[] = [];
     for (let i = 0; i < 72; i++) {
       const a = (i / 72) * Math.PI * 2;
@@ -494,17 +507,15 @@ export function PortalCanvas() {
     }
     const tickGeo = trackGeo(new THREE.BufferGeometry());
     tickGeo.setAttribute('position', new THREE.Float32BufferAttribute(tickVerts, 3));
-    const tickMat = trackMat(
-      new THREE.LineBasicMaterial({
-        color: 0xc2a4ff,
-        transparent: true,
-        opacity: 0.34,
-      })
+    hudRingGroup.add(
+      new THREE.LineSegments(
+        tickGeo,
+        trackMat(new THREE.LineBasicMaterial({ color: 0xc2a4ff, transparent: true, opacity: 0.34 }))
+      )
     );
-    hudRingGroup.add(new THREE.LineSegments(tickGeo, tickMat));
 
     // ------------------------------------------------------------------
-    // Pointer 3D Gimbal Tilt + IntersectionObserver Render Loop
+    // Unified 3D Camera Parallax + Animation Loop
     // ------------------------------------------------------------------
     const pointer = { x: 0, y: 0, tx: 0, ty: 0 };
     const onPointerMove = (e: MouseEvent) => {
@@ -517,31 +528,38 @@ export function PortalCanvas() {
       pointer.x += (pointer.tx - pointer.x) * 0.05;
       pointer.y += (pointer.ty - pointer.y) * 0.05;
 
-      // Smooth 3D mechanical gimbal tilt following mouse
-      reactorGroup.rotation.y = pointer.x * 0.28;
-      reactorGroup.rotation.x = pointer.y * 0.2 + 0.06;
+      // Move the actual 3D PerspectiveCamera so grids + 3D cables + reactor all shift together!
+      camera.position.x = pointer.x * 3.8;
+      camera.position.y = 0.35 - pointer.y * 2.1;
+      camera.lookAt(pointer.x * 0.4, -pointer.y * 0.25, -2.2);
+
+      // Subtle gimbal accent on the reactor machine
+      reactorGroup.rotation.y = pointer.x * 0.14;
+      reactorGroup.rotation.x = pointer.y * 0.1;
+
+      floorMat.uniforms.uTime.value = tSec;
+      ceilMat.uniforms.uTime.value = tSec;
+      backWallMat.uniforms.uTime.value = tSec;
 
       if (!prefersReducedMotion) {
-        // Interlocking counter-rotating mechanical layers
         outerGearGroup.rotation.z = -tSec * 0.09;
         turbineGroup.rotation.z = tSec * 0.28;
         irisGroup.rotation.z = -tSec * 0.14;
         innerGearGroup.rotation.z = tSec * 0.45;
         coreSpinner.rotation.z = -tSec * 0.32;
         hudRingGroup.rotation.z = tSec * 0.03;
+        motes.rotation.z = tSec * 0.015;
 
-        // Subtle mechanical aperture iris breathing open/close
         const breath = 0.5 + 0.5 * Math.sin(tSec * 1.15);
         for (let i = 0; i < irisPivots.length; i++) {
           const base = (i / 12) * Math.PI * 2 + Math.PI * 0.72;
           irisPivots[i].rotation.z = base + (breath - 0.5) * 0.22;
         }
 
-        // Core plasma pulse synced to aperture breathing
         const pulse = 1 + Math.sin(tSec * 2.3) * 0.08;
-        glowSprite.scale.set(10.5 * pulse, 10.5 * pulse, 1);
-        corePointLight.intensity = 44 + Math.sin(tSec * 2.3) * 10;
-        coilEmissive.emissiveIntensity = 1.2 + Math.sin(tSec * 2.3) * 0.3;
+        glowSprite.scale.set(10.8 * pulse, 10.8 * pulse, 1);
+        corePointLight.intensity = 46 + Math.sin(tSec * 2.3) * 12;
+        coilEmissive.emissiveIntensity = 1.2 + Math.sin(tSec * 2.3) * 0.32;
       }
 
       renderer.render(scene, camera);

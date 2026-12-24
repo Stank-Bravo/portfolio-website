@@ -118,7 +118,7 @@ export function Hero({ onOpenResume }: HeroProps) {
 
           <div className="hero-badge-pill">
             <span className="dot" aria-hidden="true" />
-            <span>CGPA 9.11 · Kota, Rajasthan</span>
+            <span>Kota, Rajasthan</span>
           </div>
 
           <div className="hero-actions">

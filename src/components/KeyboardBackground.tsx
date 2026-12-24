@@ -1,5 +1,8 @@
 import { useEffect, useRef } from 'react';
 import * as THREE from 'three';
+import { LineSegments2 } from 'three/examples/jsm/lines/LineSegments2.js';
+import { LineSegmentsGeometry } from 'three/examples/jsm/lines/LineSegmentsGeometry.js';
+import { LineMaterial } from 'three/examples/jsm/lines/LineMaterial.js';
 
 /**
  * 3D Orthographic Wireframe Keycap Matrix Background
@@ -19,8 +22,8 @@ const EDGE_RAMP: [number, number] = [0.0, 0.35];
 const INNER_RAMP: [number, number] = [0.2, 0.6];
 const RADIAL_FADE_START = 0.55;
 
-// Tuned to Red1's purple / violet / lavender / magenta-pink theme
-const COLOR_RAMP = [0x3d2bff, 0x7f40ff, 0xc2a4ff, 0xfb8dff];
+// Deep, darker indigo -> royal violet -> muted plum-magenta ramp
+const COLOR_RAMP = [0x1c1258, 0x3b1a8a, 0x6736c4, 0x933ba6];
 
 function sampleRamp(t: number, colors: number[]): THREE.Color {
   const n = colors.length - 1;
@@ -92,9 +95,9 @@ export function KeyboardBackground() {
     };
     updateCamera(width, height);
 
-    // Subtle ambient + directional lighting matching lavender palette
-    scene.add(new THREE.AmbientLight(0x2a1842, 1.8));
-    const dirLight = new THREE.DirectionalLight(0xc2a4ff, 1.8);
+    // Subtle ambient + directional lighting matching deeper dark-violet palette
+    scene.add(new THREE.AmbientLight(0x1a0e2c, 1.5));
+    const dirLight = new THREE.DirectionalLight(0x9b7be0, 1.45);
     dirLight.position.set(-5, 12, 8);
     scene.add(dirLight);
 
@@ -150,27 +153,21 @@ export function KeyboardBackground() {
       cornerSegs.push(...pA, ...pB);
     }
 
-    const cornerGeo = new THREE.BufferGeometry();
-    cornerGeo.setAttribute('position', new THREE.Float32BufferAttribute(cornerSegs, 3));
+    const cornerGeo = new LineSegmentsGeometry();
+    cornerGeo.setPositions(cornerSegs);
 
-    const innerGeo = new THREE.BufferGeometry();
-    innerGeo.setAttribute('position', new THREE.Float32BufferAttribute(innerSegs, 3));
+    const innerGeo = new LineSegmentsGeometry();
+    innerGeo.setPositions(innerSegs);
 
     // Socket perimeter frame geometry
     const sHalf = 0.92;
-    const socketGeo = new THREE.BufferGeometry();
-    socketGeo.setAttribute(
-      'position',
-      new THREE.Float32BufferAttribute(
-        [
-          -sHalf, 0, -sHalf, sHalf, 0, -sHalf,
-          sHalf, 0, -sHalf, sHalf, 0, sHalf,
-          sHalf, 0, sHalf, -sHalf, 0, sHalf,
-          -sHalf, 0, sHalf, -sHalf, 0, -sHalf,
-        ],
-        3
-      )
-    );
+    const socketGeo = new LineSegmentsGeometry();
+    socketGeo.setPositions([
+      -sHalf, 0, -sHalf, sHalf, 0, -sHalf,
+      sHalf, 0, -sHalf, sHalf, 0, sHalf,
+      sHalf, 0, sHalf, -sHalf, 0, sHalf,
+      -sHalf, 0, sHalf, -sHalf, 0, -sHalf,
+    ]);
 
     const baseQuadGeo = new THREE.PlaneGeometry(BASE_PAD_SIZE, BASE_PAD_SIZE);
 
@@ -189,9 +186,9 @@ export function KeyboardBackground() {
     const baseLight = new Float32Array(TOTAL_KEYS);
 
     const bodyMats: THREE.MeshPhongMaterial[] = [];
-    const cornerMats: THREE.LineBasicMaterial[] = [];
-    const innerMats: THREE.LineBasicMaterial[] = [];
-    const socketMats: THREE.LineBasicMaterial[] = [];
+    const cornerMats: LineMaterial[] = [];
+    const innerMats: LineMaterial[] = [];
+    const socketMats: LineMaterial[] = [];
     const padMats: THREE.MeshBasicMaterial[] = [];
 
     const hslTemp = { h: 0, s: 0, l: 0 };
@@ -212,10 +209,10 @@ export function KeyboardBackground() {
         baseLight[idx] = hslTemp.l;
 
         const bodyMat = new THREE.MeshPhongMaterial({
-          color: 0x110a18,
+          color: 0x09050f,
           emissive: baseColor,
-          emissiveIntensity: 0.16,
-          shininess: 35,
+          emissiveIntensity: 0.11,
+          shininess: 28,
           transparent: true,
           opacity: 0,
           depthWrite: false,
@@ -224,22 +221,28 @@ export function KeyboardBackground() {
           polygonOffsetUnits: 1,
         });
 
-        const cornerMat = new THREE.LineBasicMaterial({
+        const cornerMat = new LineMaterial({
           color: baseColor.getHex(),
+          linewidth: 2.3,
+          resolution: new THREE.Vector2(width, height),
           transparent: true,
           opacity: 0,
           depthWrite: false,
         });
 
-        const innerMat = new THREE.LineBasicMaterial({
+        const innerMat = new LineMaterial({
           color: baseColor.getHex(),
+          linewidth: 2.0,
+          resolution: new THREE.Vector2(width, height),
           transparent: true,
           opacity: 0,
           depthWrite: false,
         });
 
-        const socketMat = new THREE.LineBasicMaterial({
+        const socketMat = new LineMaterial({
           color: baseColor.getHex(),
+          linewidth: 1.75,
+          resolution: new THREE.Vector2(width, height),
           transparent: true,
           opacity: 0.08 * weight,
           depthWrite: false,
@@ -254,8 +257,8 @@ export function KeyboardBackground() {
 
         const group = new THREE.Group();
         const bodyMesh = new THREE.Mesh(keyBodyGeo, bodyMat);
-        const cornerLines = new THREE.LineSegments(cornerGeo, cornerMat);
-        const innerLines = new THREE.LineSegments(innerGeo, innerMat);
+        const cornerLines = new LineSegments2(cornerGeo, cornerMat);
+        const innerLines = new LineSegments2(innerGeo, innerMat);
         group.add(bodyMesh, cornerLines, innerLines);
 
         const px = startX + 2 * c;
@@ -264,7 +267,7 @@ export function KeyboardBackground() {
         group.scale.set(1, 0.02, 1);
         scene.add(group);
 
-        const socketLines = new THREE.LineSegments(socketGeo, socketMat);
+        const socketLines = new LineSegments2(socketGeo, socketMat);
         socketLines.position.set(px, 0, pz);
         scene.add(socketLines);
 
@@ -543,6 +546,9 @@ export function KeyboardBackground() {
       const h = container.clientHeight || window.innerHeight;
       updateCamera(w, h);
       renderer.setSize(w, h);
+      cornerMats.forEach((m) => m.resolution.set(w, h));
+      innerMats.forEach((m) => m.resolution.set(w, h));
+      socketMats.forEach((m) => m.resolution.set(w, h));
       handleScroll();
     };
     window.addEventListener('resize', handleResize);

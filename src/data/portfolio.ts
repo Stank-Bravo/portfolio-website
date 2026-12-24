@@ -6,6 +6,9 @@ export interface TechItem {
   note?: string;
   /** Dark vector icons need light brightness inversion at rest on dark glass cards */
   invertAtRest?: boolean;
+  /** Primary & secondary RGB triplets for translucent brand-gradient hover state */
+  brandRgb: string;
+  brand2Rgb: string;
 }
 
 export interface ExperienceItem {
@@ -74,7 +77,7 @@ export const PORTFOLIO = {
       description:
         'Ingesting, cleaning, and transforming multi-million-row datasets with PySpark DataFrames, SQL, NoSQL stores, and interactive analytics dashboards.',
       label: 'STACK & TOOLS',
-      tools: ['SQL', 'Apache Spark', 'PySpark', 'Python', 'Java', 'Scala', 'Hadoop', 'Kafka*', 'MongoDB', 'Cassandra', 'Jenkins', 'Pandas', 'Plotly', 'Streamlit'],
+      tools: ['SQL', 'Apache Spark', 'PySpark', 'Python', 'Java', 'Scala', 'Hadoop', 'Kafka', 'Jenkins', 'MongoDB', 'Cassandra', 'Pandas', 'Plotly', 'Streamlit'],
     },
     {
       id: 'ui-ux',
@@ -201,36 +204,36 @@ export const PORTFOLIO = {
    */
   techPyramid: [
     [
-      { name: 'Python', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg', url: 'https://www.python.org/' },
-      { name: 'Java', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/java/java-original.svg', url: 'https://www.java.com/' },
-      { name: 'Scala', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/scala/scala-original.svg', url: 'https://www.scala-lang.org/' },
-      { name: 'SQL', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/azuresqldatabase/azuresqldatabase-original.svg', url: 'https://en.wikipedia.org/wiki/SQL' },
-      { name: 'Apache Spark', label: 'Spark', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apachespark/apachespark-original.svg', url: 'https://spark.apache.org/' },
-      { name: 'PySpark', icon: 'https://cdn.simpleicons.org/apachespark/E25A1C', url: 'https://spark.apache.org/docs/latest/api/python/' },
-      { name: 'Hadoop', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/hadoop/hadoop-original.svg', url: 'https://hadoop.apache.org/' },
-      { name: 'Kafka*', label: 'Kafka*', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apachekafka/apachekafka-original.svg', url: 'https://kafka.apache.org/', note: 'Listed with asterisk (*) on resume', invertAtRest: true },
-      { name: 'Jenkins', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jenkins/jenkins-original.svg', url: 'https://www.jenkins.io/' },
+      { name: 'Python', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/python/python-original.svg', url: 'https://www.python.org/', brandRgb: '55, 118, 171', brand2Rgb: '255, 212, 59' },
+      { name: 'Java', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/java/java-original.svg', url: 'https://www.java.com/', brandRgb: '237, 139, 0', brand2Rgb: '83, 130, 161' },
+      { name: 'Scala', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/scala/scala-original.svg', url: 'https://www.scala-lang.org/', brandRgb: '220, 50, 47', brand2Rgb: '160, 20, 30' },
+      { name: 'SQL', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/azuresqldatabase/azuresqldatabase-original.svg', url: 'https://en.wikipedia.org/wiki/SQL', brandRgb: '0, 137, 214', brand2Rgb: '0, 82, 168' },
+      { name: 'Apache Spark', label: 'Spark', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apachespark/apachespark-original.svg', url: 'https://spark.apache.org/', brandRgb: '226, 90, 28', brand2Rgb: '255, 160, 64' },
+      { name: 'PySpark', icon: 'https://cdn.simpleicons.org/apachespark/E25A1C', url: 'https://spark.apache.org/docs/latest/api/python/', brandRgb: '226, 90, 28', brand2Rgb: '255, 204, 51' },
+      { name: 'Hadoop', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/hadoop/hadoop-original.svg', url: 'https://hadoop.apache.org/', brandRgb: '255, 204, 0', brand2Rgb: '235, 135, 10' },
+      { name: 'Kafka', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/apachekafka/apachekafka-original.svg', url: 'https://kafka.apache.org/', invertAtRest: true, brandRgb: '226, 232, 240', brand2Rgb: '148, 163, 184' },
+      { name: 'Jenkins', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/jenkins/jenkins-original.svg', url: 'https://www.jenkins.io/', brandRgb: '210, 73, 57', brand2Rgb: '240, 214, 183' },
     ],
     [
-      { name: 'MongoDB', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg', url: 'https://www.mongodb.com/' },
-      { name: 'Cassandra', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/cassandra/cassandra-original.svg', url: 'https://cassandra.apache.org/' },
-      { name: 'Pandas', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pandas/pandas-original.svg', url: 'https://pandas.pydata.org/', invertAtRest: true },
-      { name: 'Plotly', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/plotly/plotly-original.svg', url: 'https://plotly.com/' },
-      { name: 'Streamlit', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/streamlit/streamlit-original.svg', url: 'https://streamlit.io/' },
-      { name: 'Git', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg', url: 'https://git-scm.com/' },
-      { name: 'GitHub', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg', url: 'https://github.com/Stank-Bravo', invertAtRest: true },
+      { name: 'MongoDB', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/mongodb/mongodb-original.svg', url: 'https://www.mongodb.com/', brandRgb: '71, 162, 72', brand2Rgb: '19, 170, 82' },
+      { name: 'Cassandra', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/cassandra/cassandra-original.svg', url: 'https://cassandra.apache.org/', brandRgb: '18, 135, 177', brand2Rgb: '187, 230, 251' },
+      { name: 'Pandas', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/pandas/pandas-original.svg', url: 'https://pandas.pydata.org/', invertAtRest: true, brandRgb: '48, 42, 130', brand2Rgb: '231, 4, 136' },
+      { name: 'Plotly', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/plotly/plotly-original.svg', url: 'https://plotly.com/', brandRgb: '63, 79, 117', brand2Rgb: '0, 204, 255' },
+      { name: 'Streamlit', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/streamlit/streamlit-original.svg', url: 'https://streamlit.io/', brandRgb: '255, 75, 75', brand2Rgb: '255, 135, 165' },
+      { name: 'Git', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/git/git-original.svg', url: 'https://git-scm.com/', brandRgb: '240, 80, 50', brand2Rgb: '255, 130, 90' },
+      { name: 'GitHub', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg', url: 'https://github.com/Stank-Bravo', invertAtRest: true, brandRgb: '240, 246, 252', brand2Rgb: '160, 174, 205' },
     ],
     [
-      { name: 'Unity', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/unity/unity-original.svg', url: 'https://unity.com/', invertAtRest: true },
-      { name: 'Unreal Engine', label: 'Unreal', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/unrealengine/unrealengine-original.svg', url: 'https://www.unrealengine.com/', invertAtRest: true },
-      { name: 'Blender', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/blender/blender-original.svg', url: 'https://www.blender.org/' },
-      { name: 'Google Colab', label: 'Colab', icon: 'https://cdn.simpleicons.org/googlecolab/F9AB00', url: 'https://colab.research.google.com/' },
-      { name: 'Figma', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/figma/figma-original.svg', url: 'https://www.figma.com/' },
+      { name: 'Unity', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/unity/unity-original.svg', url: 'https://unity.com/', invertAtRest: true, brandRgb: '226, 232, 240', brand2Rgb: '140, 152, 172' },
+      { name: 'Unreal Engine', label: 'Unreal', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/unrealengine/unrealengine-original.svg', url: 'https://www.unrealengine.com/', invertAtRest: true, brandRgb: '224, 232, 244', brand2Rgb: '120, 140, 175' },
+      { name: 'Blender', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/blender/blender-original.svg', url: 'https://www.blender.org/', brandRgb: '245, 121, 42', brand2Rgb: '38, 130, 195' },
+      { name: 'Google Colab', label: 'Colab', icon: 'https://cdn.simpleicons.org/googlecolab/F9AB00', url: 'https://colab.research.google.com/', brandRgb: '249, 171, 0', brand2Rgb: '232, 113, 10' },
+      { name: 'Figma', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/figma/figma-original.svg', url: 'https://www.figma.com/', brandRgb: '242, 78, 30', brand2Rgb: '162, 89, 255' },
     ],
     [
-      { name: 'Framer', icon: 'https://cdn.simpleicons.org/framer/FFFFFF', url: 'https://www.framer.com/' },
-      { name: 'Notion', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/notion/notion-original.svg', url: 'https://www.notion.so/', invertAtRest: true },
-      { name: 'Adobe After Effects', label: 'After FX', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/aftereffects/aftereffects-original.svg', url: 'https://www.adobe.com/products/aftereffects.html' },
+      { name: 'Framer', icon: 'https://cdn.simpleicons.org/framer/FFFFFF', url: 'https://www.framer.com/', brandRgb: '0, 170, 255', brand2Rgb: '0, 85, 255' },
+      { name: 'Notion', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/notion/notion-original.svg', url: 'https://www.notion.so/', invertAtRest: true, brandRgb: '245, 244, 240', brand2Rgb: '180, 176, 170' },
+      { name: 'Adobe After Effects', label: 'After FX', icon: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/aftereffects/aftereffects-original.svg', url: 'https://www.adobe.com/products/aftereffects.html', brandRgb: '153, 153, 255', brand2Rgb: '42, 34, 128' },
     ],
   ] as TechItem[][],
 

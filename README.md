@@ -5,7 +5,7 @@ Personal portfolio website for **Chinmay Agrawal** (3rd Year B.Tech CSE — Big 
 ## Highlights
 
 - **3D Interactive Wireframe Keyboard Background** — Three.js orthographic `12×20` frustum keycap matrix with raycasted hover wave lift, asymmetric spring damping, idle diagonal sweep, twinkling grid dots, and ambient floating particles.
-- **Tech Stack Portal Hub** — 24-logo inverted pyramid (`Python`, `Java`, `Scala`, `SQL`, `Apache Spark`, `PySpark`, `Hadoop`, `Kafka*`, `Jenkins`, `MongoDB`, `Cassandra`, `Pandas`, `Plotly`, `Streamlit`, `Git`, `GitHub`, `Unity`, `Unreal Engine`, `Blender`, `Google Colab`, `Figma`, `Framer`, `Notion`, `Adobe After Effects`) floating over a real-time 3D perspective wireframe vortex portal.
+- **Tech Stack Portal Hub** — 24-logo inverted pyramid (`Python`, `Java`, `Scala`, `SQL`, `Apache Spark`, `PySpark`, `Hadoop`, `Kafka`, `Jenkins`, `MongoDB`, `Cassandra`, `Pandas`, `Plotly`, `Streamlit`, `Git`, `GitHub`, `Unity`, `Unreal Engine`, `Blender`, `Google Colab`, `Figma`, `Framer`, `Notion`, `Adobe After Effects`) floating over a real-time Three.js 3D mechanical Arc Reactor with translucent brand-gradient hover tiles.
 - **Interactive Project Metrics** — *NYC Yellow Taxi Analytics Pipeline* KPI summary and weekday vs. weekend average fare comparison built from verified project metrics.
 - **What I Do & Experience Timeline** — Corner-bracketed expanding discipline cards and scroll-linked glowing experience timeline.
 - **Responsive & Accessible** — Tested across `1440px`, `1024px`, `768px`, and `390px` viewports with `prefers-reduced-motion` support, semantic landmarks, and keyboard navigation.

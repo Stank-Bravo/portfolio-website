@@ -2037,7 +2037,14 @@
   pointer-events: none;
 }
 
-.portal-canvas {
+.portal-canvas-wrap {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+}
+
+.portal-canvas-wrap canvas {
   display: block;
   width: 100%;
   height: 100%;
@@ -2046,7 +2053,7 @@
 .techstack-overlay {
   position: absolute;
   inset: 0;
-  background: radial-gradient(circle at 50% 56%, rgba(11, 8, 12, 0.14), rgba(11, 8, 12, 0.56) 72%);
+  background: radial-gradient(circle at 50% 56%, rgba(11, 8, 12, 0.04), rgba(11, 8, 12, 0.34) 68%, rgba(11, 8, 12, 0.78) 100%);
   z-index: 1;
 }
 
@@ -2094,12 +2101,19 @@
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
   color: transparent;
+  filter: drop-shadow(0 4px 18px rgba(11, 8, 12, 0.95));
 }
 
 .techstack-sub {
-  margin: 0 0 50px;
+  display: inline-block;
+  margin: 0 0 46px;
+  padding: 6px 16px;
+  border-radius: 999px;
+  background: rgba(11, 8, 12, 0.68);
+  border: 1px solid rgba(194, 164, 255, 0.16);
+  backdrop-filter: blur(8px);
   font-size: 13px;
-  color: rgba(234, 229, 236, 0.72);
+  color: rgba(234, 229, 236, 0.88);
   letter-spacing: 0.6px;
 }
 
@@ -2118,6 +2132,8 @@
 }
 
 .techstack-item {
+  --brand-rgb: 194, 164, 255;
+  --brand2-rgb: 127, 64, 255;
   display: flex;
   flex-direction: column;
   align-items: center;
@@ -2126,10 +2142,10 @@
   height: 82px;
   padding: 9px 6px;
   border-radius: 12px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
+  background: rgba(12, 8, 18, 0.38);
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  backdrop-filter: blur(8px);
+  -webkit-backdrop-filter: blur(8px);
   transition: transform 0.3s ease, background 0.3s ease, border-color 0.3s ease, box-shadow 0.3s ease;
   text-decoration: none;
   cursor: pointer;
@@ -2137,9 +2153,17 @@
 
 .techstack-item:hover {
   transform: translateY(-7px) scale(1.09);
-  background: rgba(194, 164, 255, 0.14);
-  border-color: var(--accentColor);
-  box-shadow: 0 10px 32px rgba(194, 164, 255, 0.35);
+  background: linear-gradient(
+    145deg,
+    rgba(var(--brand-rgb), 0.44) 0%,
+    rgba(var(--brand2-rgb), 0.28) 58%,
+    rgba(11, 8, 16, 0.14) 100%
+  );
+  border-color: rgba(var(--brand-rgb), 0.85);
+  box-shadow:
+    0 12px 34px rgba(var(--brand-rgb), 0.42),
+    inset 0 1px 0 rgba(255, 255, 255, 0.24),
+    inset 0 0 18px rgba(var(--brand2-rgb), 0.22);
 }
 
 .techstack-item img {
@@ -2197,10 +2221,16 @@
 }
 
 .techstack-footnote {
-  margin: 40px auto 0;
+  display: inline-block;
+  margin: 36px auto 0;
+  padding: 8px 16px;
+  border-radius: 12px;
+  background: rgba(11, 8, 12, 0.76);
+  border: 1px solid rgba(194, 164, 255, 0.16);
+  backdrop-filter: blur(8px);
   font-size: 11px;
-  color: rgba(234, 229, 236, 0.52);
-  max-width: 520px;
+  color: rgba(234, 229, 236, 0.76);
+  max-width: 560px;
 }
 
 @media screen and (max-width: 900px) {

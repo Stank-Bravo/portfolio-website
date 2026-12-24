@@ -1,10 +1,14 @@
-import { useState } from 'react';
+import { useState, type CSSProperties } from 'react';
 import { PortalCanvas } from '../components/PortalCanvas';
 import { PORTFOLIO, type TechItem } from '../data/portfolio';
 
 function TechTile({ item }: { item: TechItem }) {
   const [failed, setFailed] = useState(false);
   const initials = (item.label || item.name).slice(0, 2).toUpperCase();
+  const style = {
+    '--brand-rgb': item.brandRgb,
+    '--brand2-rgb': item.brand2Rgb,
+  } as CSSProperties;
 
   return (
     <a
@@ -12,6 +16,7 @@ function TechTile({ item }: { item: TechItem }) {
       target="_blank"
       rel="noopener noreferrer"
       className={`techstack-item ${item.invertAtRest ? 'invert-rest' : ''}`}
+      style={style}
       title={item.note ? `${item.name} — ${item.note}` : item.name}
       aria-label={item.name}
       data-cursor="disable"
@@ -57,11 +62,6 @@ export function TechStackHub() {
             </div>
           ))}
         </div>
-
-        <p className="techstack-footnote">
-          *Kafka is marked with an asterisk to match the original resume notation. Hover any tile
-          for its full-color brand mark, or click to visit official documentation.
-        </p>
       </div>
     </section>
   );

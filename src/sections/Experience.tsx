@@ -1,5 +1,9 @@
 import { useEffect, useRef } from 'react';
+import gsap from 'gsap';
+import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import { PORTFOLIO } from '../data/portfolio';
+
+gsap.registerPlugin(ScrollTrigger);
 
 export function Experience() {
   const sectionRef = useRef<HTMLElement>(null);
@@ -10,22 +14,18 @@ export function Experience() {
     const fill = fillRef.current;
     if (!section || !fill) return;
 
-    const update = () => {
-      const rect = section.getBoundingClientRect();
-      const vh = window.innerHeight || 900;
-      const total = Math.max(rect.height - vh * 0.35, 1);
-      const passed = vh * 0.65 - rect.top;
-      const pct = Math.max(0, Math.min(100, (passed / total) * 100));
-      fill.style.height = `${pct.toFixed(1)}%`;
-    };
+    // Synced directly with GSAP ScrollTrigger + Lenis — eliminates raw scroll layout thrashing
+    const st = ScrollTrigger.create({
+      trigger: section,
+      start: 'top 65%',
+      end: 'bottom 35%',
+      scrub: true,
+      onUpdate: (self) => {
+        fill.style.height = `${(self.progress * 100).toFixed(1)}%`;
+      },
+    });
 
-    update();
-    window.addEventListener('scroll', update, { passive: true });
-    window.addEventListener('resize', update);
-    return () => {
-      window.removeEventListener('scroll', update);
-      window.removeEventListener('resize', update);
-    };
+    return () => st.kill();
   }, []);
 
   return (

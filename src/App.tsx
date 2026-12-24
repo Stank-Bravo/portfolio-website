@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from 'react';
+import { lazy, Suspense, useCallback, useEffect, useState } from 'react';
 import gsap from 'gsap';
 import { ScrollTrigger } from 'gsap/ScrollTrigger';
 import Lenis from 'lenis';
@@ -7,7 +7,6 @@ import { CustomCursor } from './components/CustomCursor';
 import { Preloader } from './components/Preloader';
 import { Navbar } from './components/Navbar';
 import { SocialDock } from './components/SocialDock';
-import { ResumeModal } from './components/ResumeModal';
 import { Hero } from './sections/Hero';
 import { About } from './sections/About';
 import { WhatIDo } from './sections/WhatIDo';
@@ -16,6 +15,10 @@ import { Projects } from './sections/Projects';
 import { TechStackHub } from './sections/TechStackHub';
 import { Education } from './sections/Education';
 import { ContactFooter } from './sections/ContactFooter';
+
+const ResumeModal = lazy(() =>
+  import('./components/ResumeModal').then((m) => ({ default: m.ResumeModal }))
+);
 
 gsap.registerPlugin(ScrollTrigger);
 
@@ -127,7 +130,11 @@ export default function App() {
         </div>
       </main>
 
-      <ResumeModal open={resumeOpen} onClose={() => setResumeOpen(false)} />
+      {resumeOpen && (
+        <Suspense fallback={null}>
+          <ResumeModal open={resumeOpen} onClose={() => setResumeOpen(false)} />
+        </Suspense>
+      )}
     </>
   );
 }

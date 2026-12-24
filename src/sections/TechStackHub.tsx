@@ -1,6 +1,9 @@
-import { useState, type CSSProperties } from 'react';
-import { PortalCanvas } from '../components/PortalCanvas';
+import { lazy, Suspense, useState, type CSSProperties } from 'react';
 import { PORTFOLIO, type TechItem } from '../data/portfolio';
+
+const PortalCanvas = lazy(() =>
+  import('../components/PortalCanvas').then((m) => ({ default: m.PortalCanvas }))
+);
 
 function TechTile({
   item,
@@ -71,7 +74,9 @@ export function TechStackHub() {
       {/* Desktop/Tablet Circular Clock Dial centered perfectly over the 3D Arc Reactor */}
       <div className="tech-clock-stage">
         <div className="tech-clock-reactor">
-          <PortalCanvas />
+          <Suspense fallback={null}>
+            <PortalCanvas />
+          </Suspense>
         </div>
         <div className="tech-clock-overlay" aria-hidden="true" />
 

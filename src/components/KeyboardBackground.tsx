@@ -410,6 +410,9 @@ export function KeyboardBackground() {
       if (portalEl) {
         const rect = portalEl.getBoundingClientRect();
         if (rect.top < vh * 0.6 && rect.bottom > vh * 0.25) dim = true;
+        isActive = rect.top > -vh * 0.5;
+      } else {
+        isActive = y < vh * 6;
       }
       if (contactEl) {
         const rect = contactEl.getBoundingClientRect();
@@ -423,7 +426,6 @@ export function KeyboardBackground() {
       } else {
         container.style.opacity = '0.38';
       }
-      isActive = y < (portalEl ? portalEl.offsetTop + vh : vh * 5);
     };
 
     handleScroll();

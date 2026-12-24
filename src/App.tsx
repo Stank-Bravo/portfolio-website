@@ -78,8 +78,18 @@ export default function App() {
       });
     });
 
-    ScrollTrigger.refresh();
-    return () => ctx.revert();
+    const raf = requestAnimationFrame(() => ScrollTrigger.refresh());
+    const onResize = () => ScrollTrigger.refresh();
+    window.addEventListener('resize', onResize);
+    if (document.fonts && document.fonts.ready) {
+      document.fonts.ready.then(() => ScrollTrigger.refresh());
+    }
+
+    return () => {
+      cancelAnimationFrame(raf);
+      window.removeEventListener('resize', onResize);
+      ctx.revert();
+    };
   }, [ready]);
 
   return (

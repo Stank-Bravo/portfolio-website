@@ -29,9 +29,10 @@ npm run preview  # Preview production build locally
 
 *(On Windows PowerShell where script execution policy restricts `npm`, use `npm.cmd` instead.)*
 
-## Adding Your Resume PDF
+## Adding Your Profile Picture & Resume PDF
 
-The **Resume** button opens a printable/saveable summary modal. To link a direct downloadable PDF instead, place your file at `public/resume.pdf`.
+- **Profile Picture:** Drop your portrait photo at `public/profile.jpg` — the **About Me** frame displays it automatically with a glowing lavender ring (falling back to a clean monogram placeholder if absent).
+- **Resume PDF:** The **Resume** button opens a printable/saveable summary modal. To link a direct downloadable PDF instead, place your file at `public/resume.pdf`.
 
 ## Security Note
 

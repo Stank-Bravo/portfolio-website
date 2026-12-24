@@ -318,7 +318,8 @@
   background-color: #e6c3ff;
   box-shadow: 0 0 30px #af83ff;
   mix-blend-mode: difference;
-  transform: translate(-50%, -50%);
+  transform: translate3d(-100px, -100px, 0) translate(-50%, -50%);
+  will-change: transform;
   transition: width 0.25s ease-out, height 0.25s ease-out, opacity 0.25s ease-out;
   opacity: 0;
 }
@@ -1036,10 +1037,10 @@
   width: 100%;
   padding: 38px 40px;
   border-radius: 20px;
-  background: rgba(11, 8, 12, 0.58);
+  background: rgba(11, 8, 12, 0.72);
   border: 1px solid rgba(194, 164, 255, 0.16);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
 }
 
 .about-me h3 {
@@ -1197,9 +1198,9 @@
 .what-content {
   position: relative;
   padding: 32px 34px;
-  background: rgba(11, 8, 12, 0.62);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
+  background: rgba(11, 8, 12, 0.72);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   cursor: pointer;
   transition: background 0.35s ease, transform 0.35s ease;
   text-align: left;
@@ -2224,10 +2225,9 @@
   height: 66px;
   padding: 6px 4px;
   border-radius: 14px;
-  background: rgba(10, 6, 16, 0.58);
+  /* Zero per-frame backdrop blur at rest over live 3D WebGL (massive FPS boost!) */
+  background: rgba(10, 6, 16, 0.72);
   border: 1px solid rgba(255, 255, 255, 0.24);
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
   box-shadow: 0 4px 16px rgba(0, 0, 0, 0.35);
   transition: transform 0.28s ease, background 0.28s ease, border-color 0.28s ease, box-shadow 0.28s ease;
   text-decoration: none;
@@ -2243,6 +2243,8 @@
 .techstack-item:hover {
   z-index: 12;
   transform: translateY(-6px) scale(1.1);
+  backdrop-filter: blur(6px);
+  -webkit-backdrop-filter: blur(6px);
   background: linear-gradient(
     145deg,
     rgba(var(--brand-rgb), 0.46) 0%,

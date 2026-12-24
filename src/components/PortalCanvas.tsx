@@ -184,7 +184,7 @@ export function PortalCanvas() {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     renderer.setClearColor(0x0b080c, 0);
     renderer.toneMapping = THREE.ACESFilmicToneMapping;
@@ -331,16 +331,25 @@ export function PortalCanvas() {
     const lugGeo = trackGeo(new THREE.BoxGeometry(0.55, 0.78, 0.42));
     const boltGeo = trackGeo(new THREE.CylinderGeometry(0.11, 0.11, 0.18, 6));
     boltGeo.rotateX(Math.PI / 2);
+    const dummy = new THREE.Object3D();
+
+    const lugsInst = new THREE.InstancedMesh(lugGeo, brushedSlate, 24);
+    const boltsInst = new THREE.InstancedMesh(boltGeo, brightAlloy, 24);
     for (let i = 0; i < 24; i++) {
       const a = (i / 24) * Math.PI * 2;
-      const lug = new THREE.Mesh(lugGeo, brushedSlate);
-      lug.position.set(Math.cos(a) * 8.92, Math.sin(a) * 8.92, 0.18);
-      lug.rotation.z = a + Math.PI / 2;
-      outerHousingGroup.add(lug);
-      const bolt = new THREE.Mesh(boltGeo, brightAlloy);
-      bolt.position.set(Math.cos(a) * 8.92, Math.sin(a) * 8.92, 0.42);
-      outerHousingGroup.add(bolt);
+      dummy.position.set(Math.cos(a) * 8.92, Math.sin(a) * 8.92, 0.18);
+      dummy.rotation.set(0, 0, a + Math.PI / 2);
+      dummy.updateMatrix();
+      lugsInst.setMatrixAt(i, dummy.matrix);
+
+      dummy.position.set(Math.cos(a) * 8.92, Math.sin(a) * 8.92, 0.42);
+      dummy.rotation.set(0, 0, 0);
+      dummy.updateMatrix();
+      boltsInst.setMatrixAt(i, dummy.matrix);
     }
+    lugsInst.instanceMatrix.needsUpdate = true;
+    boltsInst.instanceMatrix.needsUpdate = true;
+    outerHousingGroup.add(lugsInst, boltsInst);
 
     // Layer 1: Outer 36-tooth beveled ring gear
     const outerGearGroup = new THREE.Group();
@@ -348,13 +357,21 @@ export function PortalCanvas() {
     reactorGroup.add(outerGearGroup);
     outerGearGroup.add(new THREE.Mesh(trackGeo(createRingGearGeometry(6.72, 7.55, 8.05, 36, 0.34, 0.04)), brushedSlate));
     const markerGeo = trackGeo(new THREE.BoxGeometry(0.24, 0.62, 0.08));
+    const markersCoil = new THREE.InstancedMesh(markerGeo, coilEmissive, 8);
+    const markersAccent = new THREE.InstancedMesh(markerGeo, plasmaAccent, 4);
+    let mCi = 0;
+    let mAi = 0;
     for (let i = 0; i < 12; i++) {
       const a = (i / 12) * Math.PI * 2;
-      const m = new THREE.Mesh(markerGeo, i % 3 === 0 ? plasmaAccent : coilEmissive);
-      m.position.set(Math.cos(a) * 7.16, Math.sin(a) * 7.16, 0.22);
-      m.rotation.z = a + Math.PI / 2;
-      outerGearGroup.add(m);
+      dummy.position.set(Math.cos(a) * 7.16, Math.sin(a) * 7.16, 0.22);
+      dummy.rotation.set(0, 0, a + Math.PI / 2);
+      dummy.updateMatrix();
+      if (i % 3 === 0) markersAccent.setMatrixAt(mAi++, dummy.matrix);
+      else markersCoil.setMatrixAt(mCi++, dummy.matrix);
     }
+    markersCoil.instanceMatrix.needsUpdate = true;
+    markersAccent.instanceMatrix.needsUpdate = true;
+    outerGearGroup.add(markersCoil, markersAccent);
 
     // Layer 2: 10 Electromagnetic induction coil clamps
     const coilArrayGroup = new THREE.Group();
@@ -362,32 +379,54 @@ export function PortalCanvas() {
     reactorGroup.add(coilArrayGroup);
     coilArrayGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(6.05, 0.28, 16, 80)), darkTitanium));
 
+    // Instanced 10 electromagnetic induction coil clamps (100+ parts -> 5 draw calls!)
     const clampBodyGeo = trackGeo(new THREE.BoxGeometry(0.95, 1.55, 0.56));
     const clampCapGeo = trackGeo(new THREE.BoxGeometry(1.12, 0.22, 0.66));
     const windingGeo = trackGeo(new THREE.BoxGeometry(1.06, 0.11, 0.62));
     const innerPinGeo = trackGeo(new THREE.CylinderGeometry(0.12, 0.12, 0.45, 12));
+
+    const clampBodies = new THREE.InstancedMesh(clampBodyGeo, darkTitanium, 10);
+    const clampCaps = new THREE.InstancedMesh(clampCapGeo, brightAlloy, 20);
+    const clampCoils = new THREE.InstancedMesh(windingGeo, coilEmissive, 40);
+    const clampMidCoils = new THREE.InstancedMesh(windingGeo, plasmaGlow, 10);
+    const clampPins = new THREE.InstancedMesh(innerPinGeo, brightAlloy, 10);
+
+    const parentM = new THREE.Matrix4();
+    const localM = new THREE.Matrix4();
+    const eulerTmp = new THREE.Euler();
+    const qTmp = new THREE.Quaternion();
+    const scaleOne = new THREE.Vector3(1, 1, 1);
+    const posTmp = new THREE.Vector3();
+
+    let capIdx = 0;
+    let coilIdx = 0;
+    let midIdx = 0;
     for (let i = 0; i < 10; i++) {
       const a = (i / 10) * Math.PI * 2 + Math.PI / 10;
-      const clamp = new THREE.Group();
-      clamp.position.set(Math.cos(a) * 6.0, Math.sin(a) * 6.0, 0.18);
-      clamp.rotation.z = a - Math.PI / 2;
-      clamp.add(new THREE.Mesh(clampBodyGeo, darkTitanium));
-      const topCap = new THREE.Mesh(clampCapGeo, brightAlloy);
-      topCap.position.y = 0.72;
-      clamp.add(topCap);
-      const botCap = new THREE.Mesh(clampCapGeo, brightAlloy);
-      botCap.position.y = -0.72;
-      clamp.add(botCap);
+      eulerTmp.set(0, 0, a - Math.PI / 2);
+      qTmp.setFromEuler(eulerTmp);
+      posTmp.set(Math.cos(a) * 6.0, Math.sin(a) * 6.0, 0.18);
+      parentM.compose(posTmp, qTmp, scaleOne);
+      clampBodies.setMatrixAt(i, parentM);
+
+      [0.72, -0.72].forEach((yy) => {
+        localM.makeTranslation(0, yy, 0).premultiply(parentM);
+        clampCaps.setMatrixAt(capIdx++, localM);
+      });
+
       for (let w = 0; w < 5; w++) {
-        const wire = new THREE.Mesh(windingGeo, w === 2 ? plasmaGlow : coilEmissive);
-        wire.position.set(0, -0.44 + w * 0.22, 0.02);
-        clamp.add(wire);
+        localM.makeTranslation(0, -0.44 + w * 0.22, 0.02).premultiply(parentM);
+        if (w === 2) clampMidCoils.setMatrixAt(midIdx++, localM);
+        else clampCoils.setMatrixAt(coilIdx++, localM);
       }
-      const pin = new THREE.Mesh(innerPinGeo, brightAlloy);
-      pin.position.set(0, -0.96, 0.05);
-      clamp.add(pin);
-      coilArrayGroup.add(clamp);
+
+      localM.makeTranslation(0, -0.96, 0.05).premultiply(parentM);
+      clampPins.setMatrixAt(i, localM);
     }
+    [clampBodies, clampCaps, clampCoils, clampMidCoils, clampPins].forEach((im) => {
+      im.instanceMatrix.needsUpdate = true;
+      coilArrayGroup.add(im);
+    });
     const busRing = new THREE.Mesh(trackGeo(new THREE.TorusGeometry(6.0, 0.12, 14, 96)), plasmaGlow);
     busRing.position.z = -0.05;
     coilArrayGroup.add(busRing);
@@ -399,14 +438,16 @@ export function PortalCanvas() {
     turbineGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(5.15, 0.12, 12, 72)), brushedSlate));
     turbineGroup.add(new THREE.Mesh(trackGeo(new THREE.TorusGeometry(3.85, 0.14, 12, 72)), brightAlloy));
     const vaneGeo = trackGeo(new THREE.BoxGeometry(0.18, 1.32, 0.36));
+    const vanesInst = new THREE.InstancedMesh(vaneGeo, bladeMat, 18);
     for (let i = 0; i < 18; i++) {
       const a = (i / 18) * Math.PI * 2;
-      const vane = new THREE.Mesh(vaneGeo, bladeMat);
-      vane.position.set(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0);
-      vane.rotation.z = a + Math.PI / 2;
-      vane.rotation.x = 0.42;
-      turbineGroup.add(vane);
+      dummy.position.set(Math.cos(a) * 4.5, Math.sin(a) * 4.5, 0);
+      dummy.rotation.set(0.42, 0, a + Math.PI / 2);
+      dummy.updateMatrix();
+      vanesInst.setMatrixAt(i, dummy.matrix);
     }
+    vanesInst.instanceMatrix.needsUpdate = true;
+    turbineGroup.add(vanesInst);
     const arcGeo = trackGeo(new THREE.TorusGeometry(5.15, 0.05, 8, 20, Math.PI * 0.14));
     for (let i = 0; i < 6; i++) {
       const arc = new THREE.Mesh(arcGeo, i % 2 === 0 ? plasmaGlow : plasmaAccent);

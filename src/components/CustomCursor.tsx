@@ -26,11 +26,11 @@ export function CustomCursor() {
 
     const onLeave = () => el.classList.remove('is-visible');
 
+    // Pure GPU compositor translate3d — zero layout/paint thrashing
     const tick = () => {
-      pos.x += (target.x - pos.x) * 0.16;
-      pos.y += (target.y - pos.y) * 0.16;
-      el.style.left = `${pos.x}px`;
-      el.style.top = `${pos.y}px`;
+      pos.x += (target.x - pos.x) * 0.18;
+      pos.y += (target.y - pos.y) * 0.18;
+      el.style.transform = `translate3d(${pos.x.toFixed(1)}px, ${pos.y.toFixed(1)}px, 0) translate(-50%, -50%)`;
       rafId = requestAnimationFrame(tick);
     };
 

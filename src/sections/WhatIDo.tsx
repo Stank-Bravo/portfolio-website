@@ -8,19 +8,38 @@ gsap.registerPlugin(ScrollTrigger);
 
 export function WhatIDo() {
   const sectionRef = useRef<HTMLElement>(null);
+  const progressFillRef = useRef<HTMLDivElement>(null);
+  const activeIdRef = useRef<string>(PORTFOLIO.disciplines[0].id);
   const [expandedId, setExpandedId] = useState<string>(PORTFOLIO.disciplines[0].id);
-  const [progress, setProgress] = useState(0);
+
+  const setActiveIfChanged = (nextId: string) => {
+    if (activeIdRef.current !== nextId) {
+      activeIdRef.current = nextId;
+      setExpandedId(nextId);
+    }
+  };
 
   useEffect(() => {
     const section = sectionRef.current;
     if (!section) return;
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
-      setExpandedId(PORTFOLIO.disciplines[0].id);
+      setActiveIfChanged(PORTFOLIO.disciplines[0].id);
       return;
     }
 
     const mm = gsap.matchMedia();
     const ids = PORTFOLIO.disciplines.map((d) => d.id);
+
+    const handleProgress = (p: number) => {
+      // Update progress bar directly on DOM — eliminates 60Hz React re-renders during scroll!
+      if (progressFillRef.current) {
+        progressFillRef.current.style.width = `${Math.round(p * 100)}%`;
+      }
+      if (p < 0.08) setActiveIfChanged('');
+      else if (p < 0.39) setActiveIfChanged(ids[0]);
+      else if (p < 0.7) setActiveIfChanged(ids[1]);
+      else setActiveIfChanged(ids[2]);
+    };
 
     // Desktop (>=960px): Pin section briefly and step boxes open/closed smoothly with scroll
     mm.add('(min-width: 960px)', () => {
@@ -33,23 +52,8 @@ export function WhatIDo() {
         scrub: 0.25,
         refreshPriority: 2,
         invalidateOnRefresh: true,
-        onUpdate: (self) => {
-          const p = self.progress;
-          setProgress(p);
-          if (p < 0.08) {
-            setExpandedId('');
-          } else if (p < 0.39) {
-            setExpandedId(ids[0]);
-          } else if (p < 0.70) {
-            setExpandedId(ids[1]);
-          } else {
-            setExpandedId(ids[2]);
-          }
-        },
-        onLeaveBack: () => {
-          setProgress(0);
-          setExpandedId('');
-        },
+        onUpdate: (self) => handleProgress(self.progress),
+        onLeaveBack: () => handleProgress(0),
       });
       return () => st.kill();
     });
@@ -61,15 +65,8 @@ export function WhatIDo() {
         start: 'top 65%',
         end: 'bottom 35%',
         scrub: 0.2,
-        onUpdate: (self) => {
-          const p = self.progress;
-          setProgress(p);
-          if (p < 0.08) setExpandedId('');
-          else if (p < 0.4) setExpandedId(ids[0]);
-          else if (p < 0.72) setExpandedId(ids[1]);
-          else setExpandedId(ids[2]);
-        },
-        onLeaveBack: () => setExpandedId(''),
+        onUpdate: (self) => handleProgress(self.progress),
+        onLeaveBack: () => handleProgress(0),
       });
       return () => st.kill();
     });
@@ -98,10 +95,7 @@ export function WhatIDo() {
               {activeIndex >= 0 ? `0${activeIndex + 1}` : '00'} / 0{PORTFOLIO.disciplines.length}
             </span>
             <div className="what-scroll-bar" aria-hidden="true">
-              <div
-                className="what-scroll-fill"
-                style={{ width: `${Math.round(progress * 100)}%` }}
-              />
+              <div className="what-scroll-fill" ref={progressFillRef} style={{ width: '0%' }} />
             </div>
             <span className="what-scroll-hint">Scroll to open &amp; close</span>
           </div>
@@ -115,7 +109,7 @@ export function WhatIDo() {
                 key={card.id}
                 type="button"
                 className={`what-content ${isOpen ? 'is-expanded' : ''}`}
-                onClick={() => setExpandedId(isOpen ? '' : card.id)}
+                onClick={() => setActiveIfChanged(isOpen ? '' : card.id)}
                 aria-expanded={isOpen}
                 data-cursor="disable"
               >

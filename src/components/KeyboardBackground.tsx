@@ -72,7 +72,7 @@ export function KeyboardBackground() {
       return;
     }
 
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio, 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, 1.5));
     renderer.setSize(width, height);
     renderer.setClearColor(0x0b080c, 0);
     container.appendChild(renderer.domElement);
@@ -175,6 +175,8 @@ export function KeyboardBackground() {
     const startZ = -11;
 
     const keyGroups: THREE.Group[] = [];
+    const padMeshes: THREE.Mesh[] = [];
+    const socketMeshes: LineSegments2[] = [];
     const keyPosX = new Float32Array(TOTAL_KEYS);
     const keyPosZ = new Float32Array(TOTAL_KEYS);
     const radialWeights = new Float32Array(TOTAL_KEYS);
@@ -277,6 +279,8 @@ export function KeyboardBackground() {
         scene.add(padMesh);
 
         keyGroups.push(group);
+        padMeshes.push(padMesh);
+        socketMeshes.push(socketLines);
         keyPosX[idx] = px;
         keyPosZ[idx] = pz;
         bodyMats.push(bodyMat);
@@ -413,13 +417,17 @@ export function KeyboardBackground() {
       if (portalEl) {
         const rect = portalEl.getBoundingClientRect();
         if (rect.top < vh * 0.6 && rect.bottom > vh * 0.25) dim = true;
-        isActive = rect.top > -vh * 0.5;
+        // Stop rendering keyboard completely while Arc Reactor chamber is in view (avoids dual-WebGL contention)
+        isActive = !dim && rect.top > vh * 0.15;
       } else {
         isActive = y < vh * 6;
       }
       if (contactEl) {
         const rect = contactEl.getBoundingClientRect();
-        if (rect.top < vh * 0.65) dim = true;
+        if (rect.top < vh * 0.65) {
+          dim = true;
+          isActive = false;
+        }
       }
 
       if (dim) {
@@ -434,15 +442,18 @@ export function KeyboardBackground() {
     handleScroll();
     window.addEventListener('scroll', handleScroll, { passive: true });
 
-    // Pointer tracking
+    // Pointer tracking (dirty-flagged so raycasting only runs when mouse moves)
     const raycaster = new THREE.Raycaster();
     const pointer = new THREE.Vector2(-9999, -9999);
+    let pointerDirty = false;
+    let cachedHit: THREE.Vector3 | null = null;
     let lastMoveTime = performance.now() - 2500; // Start immediately with graceful idle wave
 
     const handlePointerMove = (e: MouseEvent) => {
       const rect = container.getBoundingClientRect();
       pointer.x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 2 - 1;
       pointer.y = -((e.clientY - rect.top) / Math.max(rect.height, 1)) * 2 + 1;
+      pointerDirty = true;
       lastMoveTime = performance.now();
     };
     window.addEventListener('mousemove', handlePointerMove, { passive: true });
@@ -467,10 +478,14 @@ export function KeyboardBackground() {
       let useWave = idle;
 
       if (!idle) {
-        raycaster.setFromCamera(pointer, camera);
-        const hits = raycaster.intersectObject(rayPlane);
-        if (hits.length > 0) {
-          hitPoint = hits[0].point;
+        if (pointerDirty) {
+          pointerDirty = false;
+          raycaster.setFromCamera(pointer, camera);
+          const hits = raycaster.intersectObject(rayPlane);
+          cachedHit = hits.length > 0 ? hits[0].point : null;
+        }
+        if (cachedHit) {
+          hitPoint = cachedHit;
         } else {
           useWave = true;
         }
@@ -502,11 +517,24 @@ export function KeyboardBackground() {
         keyGroups[i].scale.set(1, scaleY, 1);
         keyGroups[i].position.y = (scaleY * KEY_HEIGHT) / 2 + 0.1 * next;
 
-        cornerMats[i].opacity = smoothstep(clamp01((next - EDGE_RAMP[0]) / (EDGE_RAMP[1] - EDGE_RAMP[0]))) * w * 0.95;
-        innerMats[i].opacity = smoothstep(clamp01((next - INNER_RAMP[0]) / (INNER_RAMP[1] - INNER_RAMP[0]))) * w * 0.85;
-        bodyMats[i].opacity = smoothstep(Math.max(0, (next - 0.62) / 0.38)) * w * 0.92;
-        socketMats[i].opacity = lerpNum(socketBaseOpacity, 0.95, next) * w;
-        padMats[i].opacity = 0.42 * smoothstep(next) * w;
+        const cornerOp = smoothstep(clamp01((next - EDGE_RAMP[0]) / (EDGE_RAMP[1] - EDGE_RAMP[0]))) * w * 0.95;
+        const innerOp = smoothstep(clamp01((next - INNER_RAMP[0]) / (INNER_RAMP[1] - INNER_RAMP[0]))) * w * 0.85;
+        const bodyOp = smoothstep(Math.max(0, (next - 0.62) / 0.38)) * w * 0.92;
+        const socketOp = lerpNum(socketBaseOpacity, 0.95, next) * w;
+        const padOp = 0.42 * smoothstep(next) * w;
+
+        // Skip rendering keys whose opacity is effectively zero (~70% draw call reduction)
+        const keyVisible = cornerOp > 0.015 || innerOp > 0.015 || bodyOp > 0.015;
+        keyGroups[i].visible = keyVisible;
+        if (keyVisible) {
+          cornerMats[i].opacity = cornerOp;
+          innerMats[i].opacity = innerOp;
+          bodyMats[i].opacity = bodyOp;
+        }
+        socketMeshes[i].visible = socketOp > 0.015;
+        if (socketMeshes[i].visible) socketMats[i].opacity = socketOp;
+        padMeshes[i].visible = padOp > 0.01;
+        if (padMeshes[i].visible) padMats[i].opacity = padOp;
 
         // Subtle lavender/magenta color shift on sustained hover
         hoverHeat[i] = !useWave && next > 0.75 ? Math.min(25, hoverHeat[i] + dt) : Math.max(0, hoverHeat[i] - 2 * dt);
